@@ -4,7 +4,7 @@ namespace App\Repositories;
 
 use App\Models\WorkPhoto;
 
-class EloquentWorkPhotoRepository implements WorkPhotoRepositoryInterface
+class WorkPhotoRepository implements WorkPhotoRepositoryInterface
 {
     public function create(array $attributes): WorkPhoto
     {

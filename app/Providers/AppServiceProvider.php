@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Repositories\EloquentWorkPhotoRepository;
+use App\Repositories\WorkPhotoRepository;
 use App\Repositories\WorkPhotoRepositoryInterface;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,7 +13,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(WorkPhotoRepositoryInterface::class, EloquentWorkPhotoRepository::class);
+        $this->app->bind(WorkPhotoRepositoryInterface::class, WorkPhotoRepository::class);
     }
 
     /**

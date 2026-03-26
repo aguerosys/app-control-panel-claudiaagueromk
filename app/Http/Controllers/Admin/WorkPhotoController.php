@@ -3,13 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreWorkPhotoRequest;
+use App\Http\Requests\Admin\UpdateWorkPhotoRequest;
 use App\Models\WorkPhoto;
-use Illuminate\Http\Request;
+use App\Repositories\WorkPhotoRepositoryInterface;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 
 class WorkPhotoController extends Controller
 {
+    public function __construct(
+        private readonly WorkPhotoRepositoryInterface $workPhotos,
+    ) {
+    }
+
     public function index()
     {
         $photos = WorkPhoto::query()
@@ -25,25 +31,13 @@ class WorkPhotoController extends Controller
         return view('admin.work-photos.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreWorkPhotoRequest $request)
     {
-        $validated = $request->validate([
-            'image' => ['required', 'image', 'max:5120'],
-            'title' => ['nullable', 'string', 'max:255'],
-            'alt' => ['nullable', 'string', 'max:255'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-            'is_active' => ['nullable', Rule::in(['0', '1'])],
-        ]);
+        $validated = $request->validated();
 
         $path = $request->file('image')->store('work-photos', 'public');
 
-        WorkPhoto::create([
-            'title' => $validated['title'] ?? null,
-            'alt' => $validated['alt'] ?? null,
-            'image_path' => $path,
-            'sort_order' => (int) ($validated['sort_order'] ?? 0),
-            'is_active' => (bool) ((int) ($validated['is_active'] ?? 1)),
-        ]);
+        $this->workPhotos->create($this->attributesFromValidated($validated, $path));
 
         return redirect()->route('admin.work-photos.index');
     }
@@ -53,27 +47,17 @@ class WorkPhotoController extends Controller
         return view('admin.work-photos.edit', ['photo' => $work_photo]);
     }
 
-    public function update(Request $request, WorkPhoto $work_photo)
+    public function update(UpdateWorkPhotoRequest $request, WorkPhoto $work_photo)
     {
-        $validated = $request->validate([
-            'image' => ['nullable', 'image', 'max:5120'],
-            'title' => ['nullable', 'string', 'max:255'],
-            'alt' => ['nullable', 'string', 'max:255'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-            'is_active' => ['nullable', Rule::in(['0', '1'])],
-        ]);
+        $validated = $request->validated();
 
+        $newPath = null;
         if ($request->hasFile('image')) {
             $newPath = $request->file('image')->store('work-photos', 'public');
             Storage::disk('public')->delete($work_photo->image_path);
-            $work_photo->image_path = $newPath;
         }
 
-        $work_photo->title = $validated['title'] ?? null;
-        $work_photo->alt = $validated['alt'] ?? null;
-        $work_photo->sort_order = (int) ($validated['sort_order'] ?? 0);
-        $work_photo->is_active = (bool) ((int) ($validated['is_active'] ?? 1));
-        $work_photo->save();
+        $this->workPhotos->update($work_photo, $this->attributesFromValidated($validated, $newPath));
 
         return redirect()->route('admin.work-photos.index');
     }
@@ -81,8 +65,24 @@ class WorkPhotoController extends Controller
     public function destroy(WorkPhoto $work_photo)
     {
         Storage::disk('public')->delete($work_photo->image_path);
-        $work_photo->delete();
+        $this->workPhotos->delete($work_photo);
 
         return redirect()->route('admin.work-photos.index');
+    }
+
+    private function attributesFromValidated(array $validated, ?string $imagePath = null): array
+    {
+        $attributes = [
+            'title' => $validated['title'] ?? null,
+            'alt' => $validated['alt'] ?? null,
+            'sort_order' => (int) ($validated['sort_order'] ?? 0),
+            'is_active' => (bool) ((int) ($validated['is_active'] ?? 1)),
+        ];
+
+        if ($imagePath !== null) {
+            $attributes['image_path'] = $imagePath;
+        }
+
+        return $attributes;
     }
 }

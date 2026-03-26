@@ -1,66 +1,191 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# App Control Panel (Laravel)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Panel de control para administrar contenido (ej. fotos de trabajos) del sitio.
 
-## About Laravel
+Este README está enfocado en **cómo desplegar en un servidor** paso a paso.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Requisitos
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Servidor Linux (ej. Ubuntu) o hosting con soporte Laravel.
+- PHP **>= 8.1** + extensiones comunes: `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `tokenizer`, `xml`, `ctype`, `json`, `curl`, `fileinfo`.
+- Composer.
+- Node.js (para build de assets con Vite) o alternativa de build local.
+- MySQL/MariaDB.
+- Nginx o Apache.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 1) Preparar el servidor
 
-## Learning Laravel
+1. Crear una base de datos y usuario (MySQL).
+2. Crear un directorio para el proyecto, por ejemplo:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+   ```bash
+   sudo mkdir -p /var/www/app-control-panel
+   sudo chown -R $USER:$USER /var/www/app-control-panel
+   ```
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+3. Subir el código al servidor (git, rsync, FTP, etc.).
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+> Importante: el **DocumentRoot** del sitio debe apuntar al directorio `public/`.
 
-## Laravel Sponsors
+## 2) Instalar dependencias PHP
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Dentro del directorio del proyecto:
 
-### Premium Partners
+```bash
+composer install --no-dev --optimize-autoloader
+```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+> Nota: si en tu deploy ya existe la carpeta `vendor/` (no recomendado), igualmente se sugiere correr `composer install` para asegurar dependencias correctas.
 
-## Contributing
+## 3) Configurar el entorno (.env)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. Crear el archivo `.env` en el servidor:
 
-## Code of Conduct
+   ```bash
+   cp .env.example .env
+   ```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+2. Editar variables principales (mínimo):
 
-## Security Vulnerabilities
+   - `APP_NAME`
+   - `APP_ENV=production`
+   - `APP_DEBUG=false`
+   - `APP_URL=https://tu-dominio.com`
+   - `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+3. Generar la key:
 
-## License
+   ```bash
+   php artisan key:generate
+   ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## 4) Permisos de carpetas
+
+Laravel necesita escritura en `storage/` y `bootstrap/cache/`:
+
+```bash
+sudo chown -R www-data:www-data storage bootstrap/cache
+sudo chmod -R ug+rwx storage bootstrap/cache
+```
+
+> En algunos servidores el usuario del webserver puede ser `www-data`, `nginx`, `apache` o el usuario del hosting. Ajustar según corresponda.
+
+## 5) Storage público (uploads)
+
+Este panel guarda imágenes en el disco `public` (por ejemplo `storage/app/public/work-photos`).
+
+Crear el symlink:
+
+```bash
+php artisan storage:link
+```
+
+Verificar que exista y sea accesible: `public/storage`.
+
+## 6) Migraciones
+
+Ejecutar migraciones en producción:
+
+```bash
+php artisan migrate --force
+```
+
+## 7) Build de assets (Vite)
+
+Opción A (build en el servidor):
+
+```bash
+npm ci
+npm run build
+```
+
+Opción B (build local y subir artefactos):
+
+1. Correr localmente `npm ci && npm run build`.
+2. Subir al servidor el contenido generado en `public/build/`.
+
+## 8) Optimización / cache de configuración
+
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+Si estás cambiando `.env` en el servidor y algo no se refleja, limpiar caches:
+
+```bash
+php artisan optimize:clear
+```
+
+## 9) Configurar Nginx (ejemplo)
+
+Crear un server block apuntando a `public/`.
+
+Ejemplo (ajustar dominio y versión de PHP-FPM):
+
+```nginx
+server {
+	server_name tu-dominio.com;
+	root /var/www/app-control-panel/public;
+
+	index index.php;
+
+	location / {
+		try_files $uri $uri/ /index.php?$query_string;
+	}
+
+	location ~ \.php$ {
+		include snippets/fastcgi-php.conf;
+		fastcgi_pass unix:/run/php/php8.1-fpm.sock;
+	}
+
+	location ~ /\.ht {
+		deny all;
+	}
+}
+```
+
+Reiniciar servicios:
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+sudo systemctl restart php8.1-fpm
+```
+
+## 10) Configurar Apache (alternativa)
+
+- Asegurarse de tener `mod_rewrite` activo.
+- Configurar el VirtualHost con `DocumentRoot` a `public/`.
+
+## 11) HTTPS (recomendado)
+
+Si usás Nginx/Apache, podés emitir certificado con Let's Encrypt (Certbot). Luego actualizar:
+
+- `APP_URL=https://tu-dominio.com`
+
+## 12) Deploy de actualizaciones (checklist)
+
+Cuando subas cambios al servidor:
+
+```bash
+php artisan down
+
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+
+npm ci
+npm run build
+
+php artisan optimize
+php artisan up
+```
+
+## Troubleshooting rápido
+
+- Error 500: revisar `storage/logs/laravel.log` y permisos de `storage/` y `bootstrap/cache/`.
+- Imágenes no se ven: verificar `php artisan storage:link` y permisos en `storage/app/public`.
+- Cambios en `.env` no impactan: correr `php artisan optimize:clear` y luego `php artisan config:cache`.
+

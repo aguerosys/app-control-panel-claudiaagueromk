@@ -75,6 +75,7 @@ class WorkPhotoController extends Controller
         $attributes = [
             'title' => $validated['title'] ?? null,
             'alt' => $validated['alt'] ?? null,
+            'type' => $validated['type'],
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
             'is_active' => (bool) ((int) ($validated['is_active'] ?? 1)),
         ];

@@ -174,7 +174,6 @@
                     <label class="remember-label">
                         <input name="remember" type="checkbox" value="1"> Recordarme
                     </label>
-                    <a class="link" href="{{ route('register') }}">Crear cuenta</a>
                 </div>
 
                 <button class="submit-btn" type="submit">Entrar</button>
